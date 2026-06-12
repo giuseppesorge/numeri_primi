@@ -3,6 +3,7 @@ import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Liouville
+import Mathlib.NumberTheory.LSeries.Convolution
 
 open ArithmeticFunction EulerProduct Filter Topology Nat Complex
 open scoped LSeries.notation
@@ -45,8 +46,8 @@ lemma tsum_liouvilleSummand {s : ℂ} (hs : 1 < s.re) :
     show (liouville n : ℂ) * (n : ℂ) ^ (-s) = (liouville n : ℂ) / (n : ℂ) ^ s
     rw [cpow_neg, div_eq_mul_inv]
 
-/-- **#1286**: la L-serie di Liouville vale ζ(2s)/ζ(s) per Re s > 1. -/
-example {s : ℂ} (hs : 1 < s.re) :
+/-- **#1286** (con il `liouville` di Mathlib): L-serie di Liouville = ζ(2s)/ζ(s). -/
+lemma LSeries_liouville_mathlib {s : ℂ} (hs : 1 < s.re) :
     LSeries (↗(liouville)) s = riemannZeta (2 * s) / riemannZeta s := by
   -- 1 < (2s).re
   have hs2 : 1 < (2 * s).re := by
@@ -85,3 +86,22 @@ example {s : ℂ} (hs : 1 < s.re) :
   have hz_ne : riemannZeta s ≠ 0 := riemannZeta_ne_zero_of_one_lt_re hs
   rw [eq_div_iff hz_ne]
   linear_combination hkey
+
+/-- **Passo-ponte P0**: il `liouville` di PNT+ (`toArithmeticFunction (fun n => (-1)^Ω n)`)
+    è uguale al `liouville` di Mathlib (entrambi: 0 in 0, (-1)^Ω(n) altrimenti). -/
+lemma liouville_bridge :
+    toArithmeticFunction (fun n => (-1 : ℤ) ^ cardFactors n) = (liouville : ArithmeticFunction ℤ) := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [toArithmeticFunction]
+  · rw [liouville_apply hn]
+    simp [toArithmeticFunction, hn]
+
+/-- **#1286 nella forma esatta di PNT+**: con `liouville` definito come in
+    `IwaniecKowalskiCh1.lean` (`toArithmeticFunction (fun n => (-1)^Ω n)`),
+    la L-serie vale ζ(2s)/ζ(s). Segue dal ponte + dimostrazione su Mathlib. -/
+example {s : ℂ} (hs : 1 < s.re) :
+    LSeries (↗(toArithmeticFunction (fun n => (-1 : ℤ) ^ cardFactors n))) s
+      = riemannZeta (2 * s) / riemannZeta s := by
+  rw [liouville_bridge]
+  exact LSeries_liouville_mathlib hs

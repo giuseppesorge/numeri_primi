@@ -9,22 +9,41 @@ open scoped LSeries.notation
 
 /-- Sommando di Liouville: `n ↦ λ(n) · n^(-s)`, come `ℕ →*₀ ℂ`
     (mirror di `riemannZetaSummandHom`/`dirichletSummandHom`). -/
-noncomputable def liouvilleSummandHom {s : ℂ} (hs : s ≠ 0) : ℕ →*₀ ℂ where
+noncomputable def liouvilleSummandHom {s : ℂ} (_hs : s ≠ 0) : ℕ →*₀ ℂ where
   toFun n := (liouville n : ℂ) * (n : ℂ) ^ (-s)
   map_zero' := by simp
   map_one' := by simp [liouville_apply_one]
-  map_mul' m n := by sorry   -- FOGLIA: completa moltiplicatività (liouville_apply_mul + mul_cpow)
+  map_mul' m n := by
+    rw [liouville_apply_mul, Nat.cast_mul, natCast_mul_natCast_cpow m n (-s)]
+    push_cast
+    ring
 
 /-- FOGLIA: il sommando di Liouville è norma-sommabile per Re s > 1
     (|λ(n)| ≤ 1 ⇒ confronto con il sommando di ζ). -/
 lemma summable_liouvilleSummand {s : ℂ} (hs : 1 < s.re) :
     Summable (fun n ↦ ‖liouvilleSummandHom (ne_zero_of_one_lt_re hs) n‖) := by
-  sorry
+  apply Summable.of_nonneg_of_le (fun n => norm_nonneg _) ?_ (summable_riemannZetaSummand hs)
+  intro n
+  simp only [liouvilleSummandHom, riemannZetaSummandHom, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk,
+    norm_mul]
+  have hlb : ‖(liouville n : ℂ)‖ ≤ 1 := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · rw [liouville_apply hn]; push_cast; simp [norm_pow]
+  calc ‖(liouville n : ℂ)‖ * ‖(n : ℂ) ^ (-s)‖
+      ≤ 1 * ‖(n : ℂ) ^ (-s)‖ := mul_le_mul_of_nonneg_right hlb (norm_nonneg _)
+    _ = ‖(n : ℂ) ^ (-s)‖ := one_mul _
 
 /-- FOGLIA: la somma del sommando di Liouville è la L-serie di Liouville. -/
 lemma tsum_liouvilleSummand {s : ℂ} (hs : 1 < s.re) :
     ∑' n, liouvilleSummandHom (ne_zero_of_one_lt_re hs) n = LSeries (↗(liouville)) s := by
-  sorry
+  rw [LSeries]
+  refine tsum_congr fun n => ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [LSeries.term_zero, _root_.map_zero]
+  · rw [LSeries.term_of_ne_zero hn]
+    show (liouville n : ℂ) * (n : ℂ) ^ (-s) = (liouville n : ℂ) / (n : ℂ) ^ s
+    rw [cpow_neg, div_eq_mul_inv]
 
 /-- **#1286**: la L-serie di Liouville vale ζ(2s)/ζ(s) per Re s > 1. -/
 example {s : ℂ} (hs : 1 < s.re) :
@@ -48,7 +67,13 @@ example {s : ℂ} (hs : 1 < s.re) :
         (1 - liouvilleSummandHom (ne_zero_of_one_lt_re hs) p)⁻¹)
       = (fun p : Primes ↦ (1 - (p : ℂ) ^ (-(2 * s)))⁻¹) := by
     funext p
-    sorry
+    have hp0 : (p : ℂ) ≠ 0 := by exact_mod_cast p.2.pos.ne'
+    have hlio : (liouville (p : ℕ) : ℂ) = -1 := by
+      rw [liouville_apply p.2.pos.ne', cardFactors_apply_prime p.2]; norm_num
+    have hx2 : (p : ℂ) ^ (-(2 * s)) = (p : ℂ) ^ (-s) * (p : ℂ) ^ (-s) := by
+      rw [show -(2 * s) = -s + -s by ring, cpow_add _ _ hp0]
+    simp only [liouvilleSummandHom, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk]
+    rw [hlio, hx2, ← mul_inv]; congr 1; ring
   -- assemblaggio: HasProd del prodotto = HasProd di ζ(2s), valori uguali per unicità
   have hmul : HasProd (fun p : Primes ↦ (1 - (p : ℂ) ^ (-(2 * s)))⁻¹)
       (riemannZeta s * LSeries (↗(liouville)) s) := by

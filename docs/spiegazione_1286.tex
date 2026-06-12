@@ -1,0 +1,456 @@
+\documentclass[11pt]{article}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage{parskip}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+\definecolor{accent}{HTML}{15314B}
+\definecolor{accent2}{HTML}{2B5A86}
+\definecolor{codeline}{HTML}{3A6EA5}
+\definecolor{goalbg}{HTML}{FBF7E8}
+\definecolor{goalline}{HTML}{C9A227}
+
+\setmonofont[Extension=.ttf, BoldFont=JuliaMono-Bold, Scale=0.92]{JuliaMono-Regular}
+
+\DefineVerbatimEnvironment{lean}{Verbatim}%
+  {frame=leftline,framerule=2pt,framesep=8pt,rulecolor=\color{codeline},fontsize=\footnotesize}
+\setlength{\emergencystretch}{3em}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent2}}{}{0em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+\newcommand{\cd}[1]{\texttt{#1}}
+% "stato del goal" evidenziato
+\newcommand{\goal}[1]{\par\smallskip\noindent\colorbox{goalbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  \footnotesize\color{accent}\textbf{goal:}\ \ #1}}\par\smallskip}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{accent} La dimostrazione di \cd{LSeries\_liouville\_eq}}\\[4pt]
+{\color{accent2}\large PrimeNumberTheoremAnd --- issue \#1286}\\[2pt]
+{\itshape Spiegazione passo passo, dalla domanda al codice --- versione estesa}
+\end{center}
+\vspace{6pt}\hrule\vspace{10pt}
+
+\section{Cosa viene chiesto}
+
+Il progetto internazionale \textbf{PrimeNumberTheoremAnd} (guidato da A.~Kontorovich e
+T.~Tao) formalizza in Lean~4 + Mathlib la teoria analitica dei numeri primi. La
+\textbf{issue \#1286} chiede di dimostrare un lemma lasciato come \cd{sorry}:
+\[
+  L(\lambda, s) \;=\; \frac{\zeta(2s)}{\zeta(s)} \qquad\text{per } \operatorname{Re}(s) > 1,
+\]
+dove $L(\lambda, s)$ \`e la \textbf{serie di Dirichlet della funzione di Liouville} $\lambda$.
+In Lean, l'enunciato esatto da provare \`e:
+
+\begin{lean}
+lemma LSeries_liouville_eq {s : ℂ} (hs : 1 < s.re) :
+    LSeries (↗(liouville : ArithmeticFunction ℤ)) s = riemannZeta (2 * s) / riemannZeta s
+\end{lean}
+
+\noindent Spieghiamo \emph{cosa significa} e \emph{come} si dimostra, senza saltare alcun passaggio.
+
+\section{Gli ingredienti, uno per uno}
+
+\subsection{La funzione di Liouville $\lambda$}
+Per un naturale $n\ge 1$, sia $\Omega(n)$ il \textbf{numero di fattori primi di $n$ contati con
+molteplicit\`a} (es.\ $\Omega(12)=\Omega(2\cdot2\cdot3)=3$: il $2$ conta due volte). La funzione di
+Liouville \`e
+\[
+  \lambda(n) = (-1)^{\Omega(n)}, \qquad \text{e per convenzione } \lambda(0)=0.
+\]
+Vale $+1$ se $n$ ha un numero pari di fattori primi, $-1$ se dispari. Su un primo $p$ si ha
+$\Omega(p)=1$, quindi $\boxed{\lambda(p)=-1}$.
+
+\subsection{Completamente moltiplicativa}
+$\lambda$ soddisfa $\lambda(mn)=\lambda(m)\lambda(n)$ per \emph{ogni} $m,n$ (non solo coprimi),
+perch\'e $\Omega(mn)=\Omega(m)+\Omega(n)$ e quindi $(-1)^{\Omega(mn)}=(-1)^{\Omega(m)}(-1)^{\Omega(n)}$.
+\`E il motore di tutto. In particolare $\lambda(p^e)=\lambda(p)^e=(-1)^e$.
+
+\subsection{Serie di Dirichlet, L-serie}
+La serie di Dirichlet di una funzione aritmetica $f$ \`e $L(f,s)=\sum_{n\ge1} f(n)/n^{s}$, con
+$s\in\mathbb{C}$. Per $f\equiv 1$ si ottiene $\zeta(s)=\sum_n 1/n^{s}$. Converge \emph{assolutamente}
+quando $\operatorname{Re}(s)$ \`e abbastanza grande; per le nostre funzioni, per $\operatorname{Re}(s)>1$.
+
+\subsection{Il prodotto di Eulero}
+Per $\operatorname{Re}(s)>1$,
+\[
+  \zeta(s) = \prod_{p\text{ primo}} \bigl(1 - p^{-s}\bigr)^{-1}.
+\]
+Trasforma una somma sugli interi in un prodotto sui primi. Il \emph{perch\'e} di questa
+fattorizzazione \`e proprio il Passo~1 della sezione seguente.
+
+\section{La dimostrazione, sulla carta}
+
+\subsection*{(1) Prodotto di Eulero di $L$ --- in tre passi}
+
+\noindent\emph{Passo 1: dalla somma sugli interi al prodotto sui primi.} Per definizione
+$L(\lambda,s)=\sum_{n\ge1}\lambda(n)\,n^{-s}$. Ogni intero $n\ge1$ si fattorizza in modo \emph{unico}
+in potenze di primi. Poich\'e sia $\lambda$ sia $n\mapsto n^{-s}$ sono completamente moltiplicative,
+lo \`e anche il termine $\lambda(n)\,n^{-s}$; per l'unicit\`a della fattorizzazione, sommare su tutti
+gli $n$ equivale a fare, per ogni primo $p$ \emph{indipendentemente}, la somma su tutti i suoi
+esponenti $e\ge0$, e poi moltiplicare:
+\[
+  L(\lambda,s) = \sum_{n\ge1}\lambda(n)\,n^{-s}
+  = \prod_{p}\Bigl(\,\sum_{e\ge0}\lambda(p^{e})\,(p^{e})^{-s}\Bigr)
+  = \prod_{p}\Bigl(\,\sum_{e\ge0}\lambda(p^{e})\,p^{-es}\Bigr).
+\]
+Il riordino \`e lecito perch\'e la serie converge assolutamente per $\operatorname{Re}(s)>1$.
+
+\smallskip
+\noindent\emph{Passo 2: la serie geometrica su ogni primo} (\`e qui che nasce l'inverso). Alla fine
+del Passo~1 ogni fattore \`e ancora una \emph{somma}, non un inverso. Scriviamola per esteso, usando
+$\lambda(p^{e})=\lambda(p)^{e}$:
+\[
+  \sum_{e\ge0}\lambda(p^{e})\,p^{-es}
+  = \underbrace{\lambda(p^{0})\,p^{0}}_{=\,1} + \lambda(p)\,p^{-s} + \lambda(p)^{2}\,p^{-2s}
+    + \lambda(p)^{3}\,p^{-3s} + \cdots
+  = 1 + \bigl(\lambda(p)\,p^{-s}\bigr) + \bigl(\lambda(p)\,p^{-s}\bigr)^{2} + \cdots
+\]
+Questa \`e una \textbf{serie geometrica} $1+r+r^{2}+r^{3}+\cdots$ di ragione $r=\lambda(p)\,p^{-s}$. La
+formula della serie geometrica, valida per $|r|<1$, \`e
+\[
+  1+r+r^{2}+r^{3}+\cdots = \frac{1}{1-r}.
+\]
+Sostituendo $r=\lambda(p)\,p^{-s}$ otteniamo \emph{proprio} l'inverso (che prima non c'era):
+\[
+  \sum_{e\ge0}\lambda(p^{e})\,p^{-es}
+  = \frac{1}{1-\lambda(p)\,p^{-s}}
+  = \bigl(1-\lambda(p)\,p^{-s}\bigr)^{-1}.
+\]
+La condizione $|r|<1$ \`e soddisfatta perch\'e
+$|r| = |\lambda(p)|\,\bigl|p^{-s}\bigr| \le \bigl|p^{-s}\bigr| = p^{-\operatorname{Re}(s)} < 1$. Dunque
+\[
+  L(\lambda,s) = \prod_{p}\bigl(1-\lambda(p)\,p^{-s}\bigr)^{-1}.
+\]
+\emph{Nota.} Questo \`e $(1-\lambda(p)p^{-s})^{-1}$, \emph{con} $\lambda(p)$; il fattore ``puro''
+$(1-p^{-s})^{-1}$ \`e invece quello di $\zeta(s)$ (sez.~2.4). I due si incontrano nel Montaggio.
+
+\smallskip
+\noindent\emph{Passo 3: il valore $\lambda(p)=-1$.} Su ogni primo $\Omega(p)=1$, quindi
+$\lambda(p)=(-1)^{1}=-1$. Sostituendo,
+\[
+  1-\lambda(p)\,p^{-s} = 1-(-1)\,p^{-s} = 1+p^{-s}
+  \quad\Longrightarrow\quad
+  L(\lambda,s) = \prod_{p}\bigl(1+p^{-s}\bigr)^{-1}.
+\]
+
+\subsection*{(2) Differenza di quadrati --- il cuore}
+
+Vogliamo confrontare il fattore di $L$ con quello di $\zeta(s)$ su ciascun primo. Moltiplichiamo i
+due inversi e usiamo che l'inverso di un prodotto \`e il prodotto degli inversi:
+\[
+  (1-p^{-s})^{-1}\,(1+p^{-s})^{-1} = \bigl[(1-p^{-s})(1+p^{-s})\bigr]^{-1}.
+\]
+Il prodotto dentro la parentesi \`e una \textbf{differenza di quadrati}, che calcoliamo esplicitamente:
+\[
+  (1-p^{-s})(1+p^{-s})
+  = 1 + p^{-s} - p^{-s} - p^{-s}\,p^{-s}
+  = 1 - \bigl(p^{-s}\bigr)^{2}
+  = 1 - p^{-2s}.
+\]
+Quindi, su ogni primo,
+\[
+  \boxed{\,(1-p^{-s})^{-1}\,(1+p^{-s})^{-1} = (1-p^{-2s})^{-1}.\,}
+\]
+
+\subsection*{(3) Montaggio --- passo per passo}
+
+Partiamo dal prodotto $\zeta(s)\cdot L(\lambda,s)$ e usiamo i due prodotti di Eulero:
+\begin{align*}
+  \zeta(s)\cdot L(\lambda,s)
+  &= \Bigl[\prod_{p}(1-p^{-s})^{-1}\Bigr]\cdot\Bigl[\prod_{p}(1+p^{-s})^{-1}\Bigr]
+     && \text{(Eulero per $\zeta$ e per $L$)}\\
+  &= \prod_{p}\Bigl[(1-p^{-s})^{-1}(1+p^{-s})^{-1}\Bigr]
+     && \text{(un solo prodotto, fattore per fattore)}\\
+  &= \prod_{p}(1-p^{-2s})^{-1}
+     && \text{(Passo (2): differenza di quadrati)}\\
+  &= \zeta(2s)
+     && \text{(Eulero per $\zeta$ valutato in $2s$).}
+\end{align*}
+Abbiamo quindi $\zeta(s)\cdot L(\lambda,s)=\zeta(2s)$. Infine $\zeta(s)\ne 0$ per
+$\operatorname{Re}(s)>1$, dunque possiamo dividere entrambi i membri per $\zeta(s)$:
+\[
+  L(\lambda,s) = \frac{\zeta(2s)}{\zeta(s)}.
+\]
+(Serve $\operatorname{Re}(s)>1$ perch\'e $\zeta(s)$ converga; e $\operatorname{Re}(2s)>1$, necessario
+per Eulero in $2s$, \`e automatico.)
+
+\medskip
+\noindent\textbf{Il trucco elegante:} invece di \emph{dividere} prodotti infiniti (delicato), li
+\emph{moltiplichiamo} e identifichiamo. In Lean: \cd{HasProd.mul} (moltiplica) e \cd{HasProd.unique}
+(identifica).
+
+\section{Formalizzazione Lean --- il vocabolario su $\lambda$}
+
+Nel file \cd{IwaniecKowalskiCh1.lean}, $\lambda$ \`e definita come
+\cd{liouville n = toArithmeticFunction (fun n => (-1)\textasciicircum Ω n)}, dove
+\cd{toArithmeticFunction f n = if n = 0 then 0 else f n}.
+
+\subsection{Valore di $\lambda$ (\cd{liouville\_apply})}
+\begin{lean}
+lemma liouville_apply {n : ℕ} (hn : n ≠ 0) : liouville n = (-1) ^ cardFactors n := by
+  simp [liouville, toArithmeticFunction, hn]
+\end{lean}
+\textbf{Goal di partenza:} $\lambda(n)=(-1)^{\Omega(n)}$. La tattica \cd{simp} con quei tre nomi fa,
+in ordine:
+\begin{enumerate}[nosep,leftmargin=1.4em]
+  \item srotola \cd{liouville} nella sua definizione \cd{toArithmeticFunction (fun m => (-1)\textasciicircum Ω m)};
+  \item srotola \cd{toArithmeticFunction f n} in \cd{if n = 0 then 0 else (-1)\textasciicircum Ω n};
+  \item usa l'ipotesi \cd{hn : n ≠ 0} per scegliere il ramo \emph{else}, cosicch\'e l'\cd{if} diventa
+        \cd{(-1)\textasciicircum Ω n}.
+\end{enumerate}
+Il goal diventa \cd{(-1)\textasciicircum Ω n = (-1)\textasciicircum cardFactors n}, vero perch\'e
+$\Omega$ \`e \emph{notazione} per \cd{cardFactors}: i due lati sono identici, \cd{simp} chiude.
+
+\subsection{$\lambda(1)=1$ (\cd{liouville\_apply\_one})}
+\begin{lean}
+lemma liouville_apply_one : liouville 1 = 1 := by
+  simp [liouville, toArithmeticFunction]
+\end{lean}
+Stesso srotolamento: $1\ne0$, quindi l'\cd{if} d\`a $(-1)^{\Omega(1)}$. Ora $\Omega(1)=0$ (l'$1$ non
+ha fattori primi): questo fatto, \cd{cardFactors\_one}, \`e un lemma \cd{@[simp]} di Mathlib, quindi
+\cd{simp} lo applica automaticamente, e $(-1)^{0}=1$ (\cd{pow\_zero}). Goal chiuso.
+
+\subsection{$\lambda$ completamente moltiplicativa (\cd{liouville\_apply\_mul})}
+\begin{lean}
+lemma liouville_apply_mul (m n : ℕ) : liouville (m * n) = liouville m * liouville n := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [liouville, toArithmeticFunction]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [liouville, toArithmeticFunction]
+  rw [liouville_apply (mul_ne_zero hm hn), liouville_apply hm, liouville_apply hn,
+    cardFactors_mul hm hn, pow_add]
+\end{lean}
+\textbf{Casi degeneri.} \cd{rcases eq\_or\_ne m 0} divide in due: il pattern \cd{rfl} sostituisce
+$m=0$ ovunque (e \cd{simp} chiude, perch\'e $\lambda(0\cdot n)=\lambda(0)\cdot\lambda(n)$ diventa
+$0=0$); il pattern \cd{hm} d\`a l'ipotesi $m\ne0$. Idem per $n$. Servono separati perch\'e i lemmi
+seguenti richiedono argomenti $\ne0$.
+
+\textbf{Caso principale} ($m,n\ne0$). La catena \cd{rw} trasforma il goal un pezzo alla volta:
+\begin{enumerate}[nosep,leftmargin=1.4em]
+  \item \cd{liouville\_apply (mul\_ne\_zero hm hn)}: $\lambda(mn)\to(-1)^{\Omega(mn)}$\quad
+        \goal{$(-1)^{\Omega(mn)} = \lambda(m)\cdot\lambda(n)$}
+  \item \cd{liouville\_apply hm}: $\lambda(m)\to(-1)^{\Omega(m)}$\quad
+        \goal{$(-1)^{\Omega(mn)} = (-1)^{\Omega(m)}\cdot\lambda(n)$}
+  \item \cd{liouville\_apply hn}: $\lambda(n)\to(-1)^{\Omega(n)}$\quad
+        \goal{$(-1)^{\Omega(mn)} = (-1)^{\Omega(m)}\cdot(-1)^{\Omega(n)}$}
+  \item \cd{cardFactors\_mul hm hn}: $\Omega(mn)\to\Omega(m)+\Omega(n)$\quad
+        \goal{$(-1)^{\Omega(m)+\Omega(n)} = (-1)^{\Omega(m)}\cdot(-1)^{\Omega(n)}$}
+  \item \cd{pow\_add}: $(-1)^{a+b}\to(-1)^{a}(-1)^{b}$\quad
+        \goal{$(-1)^{\Omega(m)}(-1)^{\Omega(n)} = (-1)^{\Omega(m)}(-1)^{\Omega(n)}$ --- chiuso}
+\end{enumerate}
+
+\subsection{$\lVert\lambda(n)\rVert\le 1$ (\cd{liouville\_norm\_le})}
+\begin{lean}
+lemma liouville_norm_le (n : ℕ) : ‖(liouville n : ℂ)‖ ≤ 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [liouville, toArithmeticFunction]
+  · rw [liouville_apply hn]; push_cast; simp [norm_pow]
+\end{lean}
+Serve per la \textbf{convergenza}. Due casi:
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item $n=0$: $\lambda(0)=0$, e $\lVert0\rVert=0\le1$. \cd{simp} chiude.
+  \item $n\ne0$: \cd{rw [liouville\_apply hn]} d\`a $\lambda(n)=(-1)^{\Omega(n)}$;\ \cd{push\_cast}
+        porta il cast $\mathbb{Z}\to\mathbb{C}$ dentro la potenza ($\to(-1:\mathbb{C})^{\Omega(n)}$);\
+        \cd{simp [norm\_pow]} usa $\lVert a^{k}\rVert=\lVert a\rVert^{k}$, poi $\lVert-1\rVert=1$ e
+        $1^{k}=1$, quindi $1\le1$.
+\end{itemize}
+
+\section{Il sommando come morfismo (\cd{liouvilleSummandHom})}
+\begin{lean}
+noncomputable def liouvilleSummandHom (s : ℂ) : ℕ →*₀ ℂ where
+  toFun n := (liouville n : ℂ) * (n : ℂ) ^ (-s)
+  map_zero' := by simp
+  map_one' := by simp [liouville_apply_one]
+  map_mul' m n := by
+    rw [liouville_apply_mul, Nat.cast_mul, Complex.natCast_mul_natCast_cpow m n (-s)]
+    push_cast
+    ring
+\end{lean}
+Il lemma Mathlib del prodotto di Eulero \emph{pretende} che il termine $\lambda(n)\,n^{-s}$ sia
+impacchettato come \textbf{omomorfismo con zero} \cd{ℕ →*₀ ℂ}. Costruirlo = fornire quattro pezzi.
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \cd{toFun n}: la funzione $n\mapsto \lambda(n)\,n^{-s}$.
+  \item \cd{map\_zero'}: $\text{toFun}\,0 = \lambda(0)\cdot0^{-s} = 0$ (poich\'e $\lambda(0)=0$). \cd{simp}.
+  \item \cd{map\_one'}: $\text{toFun}\,1 = \lambda(1)\cdot1^{-s} = 1\cdot1 = 1$, usando \cd{liouville\_apply\_one}.
+  \item \cd{map\_mul'}: il cuore. \textbf{Goal:}
+        $\lambda(mn)\,(mn)^{-s} = \bigl(\lambda(m)\,m^{-s}\bigr)\bigl(\lambda(n)\,n^{-s}\bigr)$. La
+        catena \cd{rw}:
+        \begin{enumerate}[nosep,leftmargin=1.4em]
+          \item \cd{liouville\_apply\_mul}: $\lambda(mn)\to\lambda(m)\lambda(n)$;
+          \item \cd{Nat.cast\_mul}: il cast $(mn:\mathbb{C})\to(m:\mathbb{C})(n:\mathbb{C})$;
+          \item \cd{Complex.natCast\_mul\_natCast\_cpow m n (-s)}:
+                $(m\,n)^{-s}\to m^{-s}\,n^{-s}$ (lecito perch\'e $m,n\ge0$);
+          \item \cd{push\_cast}: spezza $\uparrow(\lambda(m)\lambda(n))\to\uparrow\lambda(m)\,\uparrow\lambda(n)$;
+          \item \cd{ring}: riordina il prodotto commutativo per chiudere.
+        \end{enumerate}
+\end{itemize}
+\cd{noncomputable} \`e tecnico: la potenza complessa non \`e calcolabile.
+
+\section{Convergenza e legame con la L-serie}
+
+\subsection{Convergenza --- criterio del confronto (\cd{summable\_liouvilleSummand})}
+\begin{lean}
+lemma summable_liouvilleSummand {s : ℂ} (hs : 1 < s.re) :
+    Summable (fun n ↦ ‖liouvilleSummandHom s n‖) := by
+  apply Summable.of_nonneg_of_le (fun n => norm_nonneg _) ?_ (summable_riemannZetaSummand hs)
+  intro n
+  simp only [liouvilleSummandHom, riemannZetaSummandHom, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk,
+    norm_mul]
+  calc ‖(liouville n : ℂ)‖ * ‖(n : ℂ) ^ (-s)‖
+      ≤ 1 * ‖(n : ℂ) ^ (-s)‖ := mul_le_mul_of_nonneg_right (liouville_norm_le n) (norm_nonneg _)
+    _ = ‖(n : ℂ) ^ (-s)‖ := one_mul _
+\end{lean}
+\textbf{Idea:} la nostra serie di norme \`e dominata, termine a termine, da quella di $\zeta$ (che
+converge per $\operatorname{Re}(s)>1$). Riga per riga:
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \cd{Summable.of\_nonneg\_of\_le (g$\ge$0) (g$\le$f) (f sommabile)} conclude ``g sommabile''.
+        Qui $g(n)=\lVert\lambda(n)n^{-s}\rVert$, $f(n)=\lVert n^{-s}\rVert$. Il primo argomento d\`a
+        $g\ge0$ (norme); il terzo, \cd{summable\_riemannZetaSummand hs}, d\`a $f$ sommabile; resta
+        da provare $g\le f$ (il \cd{?\_}).
+  \item \cd{simp only [\dots, norm\_mul]} srotola i sommandi e spezza $\lVert ab\rVert=\lVert a\rVert\lVert b\rVert$.
+        \goal{$\lVert\lambda(n)\rVert\cdot\lVert n^{-s}\rVert \le \lVert n^{-s}\rVert$}
+  \item \cd{calc}: $\lVert\lambda(n)\rVert\,\lVert n^{-s}\rVert \le 1\cdot\lVert n^{-s}\rVert$ (per
+        \cd{mul\_le\_mul\_of\_nonneg\_right}, usando $\lVert\lambda(n)\rVert\le1$, cio\`e
+        \cd{liouville\_norm\_le}) $= \lVert n^{-s}\rVert$.
+\end{itemize}
+
+\subsection{La somma \`e la L-serie (\cd{tsum\_liouvilleSummand})}
+\begin{lean}
+lemma tsum_liouvilleSummand {s : ℂ} :
+    ∑' n, liouvilleSummandHom s n = LSeries (↗(liouville)) s := by
+  rw [LSeries]
+  refine tsum_congr fun n => ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [LSeries.term_zero, _root_.map_zero]
+  · rw [LSeries.term_of_ne_zero hn]
+    show (liouville n : ℂ) * (n : ℂ) ^ (-s) = (liouville n : ℂ) / (n : ℂ) ^ s
+    rw [Complex.cpow_neg, div_eq_mul_inv]
+\end{lean}
+Collega il nostro oggetto alla \cd{LSeries} dell'enunciato. Per definizione
+\cd{LSeries f s = ∑' n, term f s n} con \cd{term f s n = f(n)/n\textasciicircum s} (per $n\ne0$, e
+$0$ per $n=0$).
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \cd{rw [LSeries]}: srotola la definizione, entrambi i lati diventano $\sum'$.
+  \item \cd{tsum\_congr}: riduce ``$\sum'=\sum'$'' a ``i termini sono uguali per ogni $n$''.
+  \item $n=0$: \cd{term \dots 0 = 0} e \cd{liouvilleSummandHom s 0 = 0} (map\_zero). Pari.
+  \item $n\ne0$: \cd{term\_of\_ne\_zero} d\`a $\lambda(n)/n^{s}$; lo \cd{show} riscrive il goal come
+        $\lambda(n)\,n^{-s}=\lambda(n)/n^{s}$; \cd{cpow\_neg} ($n^{-s}=(n^{s})^{-1}$) e
+        \cd{div\_eq\_mul\_inv} ($a/b=a\,b^{-1}$) rendono i due lati identici.
+\end{itemize}
+Nessuna ipotesi su $s$: vale per ogni $s$.
+
+\section{Il gran finale: \cd{LSeries\_liouville\_eq}}
+
+\textbf{Strategia:} tre prodotti di Eulero come fatti \cd{HasProd}; li \emph{moltiplichiamo} e
+\emph{identifichiamo}.
+
+\begin{lean}
+lemma LSeries_liouville_eq {s : ℂ} (hs : 1 < s.re) :
+    LSeries (↗(liouville : ArithmeticFunction ℤ)) s = riemannZeta (2 * s) / riemannZeta s := by
+  have hs2 : 1 < (2 * s).re := by
+    have h2 : ((2 : ℂ) * s).re = 2 * s.re := by simp [Complex.mul_re]
+    rw [h2]; linarith
+  have hP_s : HasProd (fun p : Primes ↦ (1 - (p : ℂ) ^ (-s))⁻¹) (riemannZeta s) :=
+    riemannZeta_eulerProduct_hasProd hs
+  have hP_2s : HasProd (fun p : Primes ↦ (1 - (p : ℂ) ^ (-(2 * s)))⁻¹) (riemannZeta (2 * s)) :=
+    riemannZeta_eulerProduct_hasProd hs2
+  have hP_L : HasProd (fun p : Primes ↦ (1 - liouvilleSummandHom s p)⁻¹)
+      (LSeries (↗(liouville)) s) := by
+    rw [← tsum_liouvilleSummand]
+    exact EulerProduct.eulerProduct_completely_multiplicative_hasProd (summable_liouvilleSummand hs)
+  have hFG : (fun p : Primes ↦ (1 - (p : ℂ) ^ (-s))⁻¹ *
+        (1 - liouvilleSummandHom s p)⁻¹)
+      = (fun p : Primes ↦ (1 - (p : ℂ) ^ (-(2 * s)))⁻¹) := by
+    funext p
+    have hp0 : (p : ℂ) ≠ 0 := by exact_mod_cast p.2.pos.ne'
+    have hlio : (liouville (p : ℕ) : ℂ) = -1 := by
+      rw [liouville_apply p.2.pos.ne', cardFactors_apply_prime p.2]; norm_num
+    have hx2 : (p : ℂ) ^ (-(2 * s)) = (p : ℂ) ^ (-s) * (p : ℂ) ^ (-s) := by
+      rw [show -(2 * s) = -s + -s by ring, Complex.cpow_add _ _ hp0]
+    simp only [liouvilleSummandHom, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk]
+    rw [hlio, hx2, ← mul_inv]; congr 1; ring
+  have hmul : HasProd (fun p : Primes ↦ (1 - (p : ℂ) ^ (-(2 * s)))⁻¹)
+      (riemannZeta s * LSeries (↗(liouville)) s) := by
+    have h := hP_s.mul hP_L
+    rwa [hFG] at h
+  have hkey : riemannZeta s * LSeries (↗(liouville)) s = riemannZeta (2 * s) :=
+    hmul.unique hP_2s
+  have hz_ne : riemannZeta s ≠ 0 := riemannZeta_ne_zero_of_one_lt_re hs
+  rw [eq_div_iff hz_ne]
+  linear_combination hkey
+\end{lean}
+
+\subsection*{Le tre premesse}
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \cd{hs2}: ci serve $\operatorname{Re}(2s)>1$. Si prova che $(2s).\text{re}=2\cdot s.\text{re}$
+        (\cd{Complex.mul\_re}, perch\'e $2$ \`e reale), e da $s.\text{re}>1$ segue $2\,s.\text{re}>2>1$
+        (\cd{linarith}).
+  \item \cd{hP\_s}, \cd{hP\_2s}: i prodotti di Eulero di $\zeta$ in $s$ e $2s$, presi da Mathlib
+        (\cd{riemannZeta\_eulerProduct\_hasProd}), usando rispettivamente \cd{hs} e \cd{hs2}.
+  \item \cd{hP\_L}: il prodotto di Eulero di $L$. \cd{rw [← tsum\_liouvilleSummand]} riscrive il
+        \emph{valore} \cd{LSeries (↗liouville) s} all'indietro in $\sum'_n \lambda(n)n^{-s}$, cos\`i il
+        goal assume la forma esatta del lemma Mathlib
+        \cd{eulerProduct\_completely\_multiplicative\_hasProd}, applicato al nostro morfismo + la
+        convergenza \cd{summable\_liouvilleSummand}.
+\end{itemize}
+
+\subsection*{\cd{hFG} --- il cuore, passo per passo}
+Proviamo l'uguaglianza \emph{tra funzioni} $(1-p^{-s})^{-1}(1-\lambda(p)p^{-s})^{-1}=(1-p^{-2s})^{-1}$.
+Dopo \cd{funext p} (lo proviamo per ogni primo $p$):
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \cd{hp0}: $(p:\mathbb{C})\ne0$, perch\'e $p$ primo $\ge2$ ($p.2$ \`e la primalit\`a, \cd{.pos.ne'}
+        d\`a $\ne0$, poi cast).
+  \item \cd{hlio}: $\lambda(p)=-1$. Si usa \cd{liouville\_apply} (con $p\ne0$) $\to(-1)^{\Omega(p)}$, poi
+        \cd{cardFactors\_apply\_prime} $\to\Omega(p)=1$, quindi $(-1)^{1}$; \cd{norm\_num} conclude $=-1$.
+  \item \cd{hx2}: $p^{-2s}=p^{-s}\,p^{-s}$, perch\'e $-2s=-s+(-s)$ e $p^{a+b}=p^a p^b$
+        (\cd{Complex.cpow\_add}, serve $p\ne0$).
+  \item \cd{simp only [liouvilleSummandHom, \dots]}: srotola il sommando in $\lambda(p)\,p^{-s}$.
+\end{itemize}
+A questo punto, ponendo $y=p^{-s}$, la catena finale trasforma il goal cos\`i:
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \cd{rw [hlio]}: $\lambda(p)\to-1$, quindi $1-\lambda(p)y\to 1-(-1)y=1+y$.
+        \goal{$(1-y)^{-1}\,(1+y)^{-1} = (1-p^{-2s})^{-1}$}
+  \item \cd{rw [hx2]}: $p^{-2s}\to y\cdot y$.
+        \goal{$(1-y)^{-1}\,(1+y)^{-1} = (1-y\,y)^{-1}$}
+  \item \cd{rw [← mul\_inv]}: combina i due inversi, $a^{-1}b^{-1}\to(ab)^{-1}$.
+        \goal{$\bigl((1-y)(1+y)\bigr)^{-1} = (1-y\,y)^{-1}$}
+  \item \cd{congr 1}: basta uguagliare ci\`o che \`e invertito.
+        \goal{$(1-y)(1+y) = 1-y\,y$}
+  \item \cd{ring}: \`e la differenza di quadrati, chiusa dall'algebra commutativa.
+\end{itemize}
+
+\subsection*{Chiusura}
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item \cd{hmul}: \cd{hP\_s.mul hP\_L} moltiplica i due \cd{HasProd}, dando
+        $\text{HasProd}\bigl(p\mapsto(1-p^{-s})^{-1}(1-\lambda(p)p^{-s})^{-1}\bigr)\,(\zeta(s)\cdot L)$.
+        \cd{rwa [hFG]} riscrive la \emph{funzione} usando \cd{hFG}, ottenendo lo stesso prodotto di
+        $\zeta(2s)$ ma con valore $\zeta(s)\cdot L$.
+  \item \cd{hkey}: ora \cd{hmul} e \cd{hP\_2s} sono \cd{HasProd} della \emph{stessa} funzione; per
+        unicit\`a del valore (\cd{HasProd.unique}) i valori coincidono: $\zeta(s)\cdot L=\zeta(2s)$.
+  \item \textbf{Conclusione}: \cd{hz\_ne} d\`a $\zeta(s)\ne0$; \cd{eq\_div\_iff} trasforma l'obiettivo
+        $L=\zeta(2s)/\zeta(s)$ in $L\cdot\zeta(s)=\zeta(2s)$; \cd{linear\_combination hkey} lo chiude
+        (differisce da \cd{hkey} solo per la commutativit\`a, che la tattica gestisce).
+\end{itemize}
+
+\section{Perch\'e siamo certi che \`e corretta}
+Due controlli oggettivi, non l'occhio:
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Compila:} \cd{lake build} $\to$ \cd{Build completed successfully}. Se ci fosse un
+        buco o un errore, non compilerebbe.
+  \item \textbf{Niente \cd{sorry} nascosti:} \cd{\#print axioms LSeries\_liouville\_eq} $\to$
+        \cd{[propext, Classical.choice, Quot.sound]} --- solo i tre assiomi standard di Mathlib,
+        \textbf{nessun} \cd{sorryAx}. Se anche un solo \cd{sorry} fosse rimasto in qualunque punto
+        della catena di dipendenze, qui comparirebbe.
+\end{itemize}
+La dimostrazione \`e quindi \textbf{verificata dal kernel di Lean}: completa e senza lacune.
+
+\end{document}

@@ -40,8 +40,11 @@ USO
     python3 pi_linguaggio.py stima "nel mezzo del cammin"  # dove ce lo aspettiamo
     python3 pi_linguaggio.py stima --file commedia.txt
     python3 pi_linguaggio.py stima --lunghezza 530000      # ~ Divina Commedia
-    python3 pi_linguaggio.py indirizza "nel mezzo del cammin di nostra vita"
-    python3 pi_linguaggio.py indirizza --file commedia.txt --max-caratteri 5000
+    python3 pi_linguaggio.py trova dante                   # qualunque parola...
+    python3 pi_linguaggio.py trova "nel mezzo del cammin di nostra vita"   # ...o frase
+    python3 pi_linguaggio.py trova --file canzone.txt      # ...o canzone, libro
+    (`trova` = `indirizza`: posizione esatta se il testo compare intero,
+     altrimenti la scomposizione in frammenti (posizione, lunghezza))
 
 Opzione globale:  -n N   quanti caratteri di pi greco in base 27 calcolare
                          (default 2.000.000; il risultato va in cache).
@@ -234,7 +237,9 @@ def cmd_indirizza(args):
         pos, lung = -1, 0
         # allunga finche' il frammento compare ancora dentro pi greco
         while i + lung < len(testo):
-            p = pi.find(testo[i:i + lung + 1])
+            # la prima occorrenza del frammento piu' lungo non puo' precedere
+            # quella del suo prefisso: si riparte da li'
+            p = pi.find(testo[i:i + lung + 1], max(pos, 0))
             if p < 0:
                 break
             pos, lung = p, lung + 1
@@ -242,6 +247,11 @@ def cmd_indirizza(args):
         i += lung
 
     n = len(testo)
+    if len(frammenti) == 1:
+        print(f"TROVATO INTERO alla posizione {frammenti[0][0]:,} di pi greco.\n")
+    else:
+        print(f"Non compare intero (atteso attorno a ~{potenza_leggibile(n)}): "
+              f"lo ricompongo a frammenti.\n")
     print(f"Testo: {n:,} caratteri"
           + (f" (i primi di {totale:,})" if n < totale else "")
           + f"; pi greco: primi {len(pi):,} caratteri in base 27.\n")
@@ -288,7 +298,8 @@ def main():
     for nome, fn, aiuto in (
             ("stima", cmd_stima, "dove ci si aspetta un testo (anche lunghissimo)"),
             ("indirizza", cmd_indirizza, "scompone un testo in frammenti trovati in pi greco")):
-        c = sub.add_parser(nome, help=aiuto)
+        c = sub.add_parser(nome, help=aiuto,
+                           aliases=["trova"] if nome == "indirizza" else [])
         c.add_argument("testo", nargs="*")
         c.add_argument("--file", help="file di testo (UTF-8)")
         if nome == "stima":

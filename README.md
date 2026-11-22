@@ -25,6 +25,9 @@ and verify, clearly isolating what remains open.
   the theta function / functional equation (`theta_equazione_funzionale.py`,
   `equazione_funzionale_montaggio.py`), and the independent replication of
   *Zeta Spectral Triples* (`replica_zst*.py`).
+  A side experiment, `pi_linguaggio.py`, reads π in base 27 as text (0 = space,
+  1–26 = a–z), searches words in it, and shows why "π contains every book" is
+  both unproven (normality) and useless (the address is as long as the text).
 - **`lean_scratch/`** — working Lean files for contributions to the
   [PrimeNumberTheoremAnd](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd)
   project (e.g. `scratch_1286.lean` for issue #1286, the L-series of the

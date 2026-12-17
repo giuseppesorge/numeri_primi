@@ -17,21 +17,28 @@ and verify, clearly isolating what remains open.
   - `Contributi.lean` — primes of the form 4k+3.
   - `Lagarias.lean` — Lagarias criterion (the `sorry` here is the known 2002
     theorem, not yet formalized — a different species from the `sorry` in RH.lean).
+  - `Gaussiani.lean` — primes are not absolute atoms: the splitting law of
+    rational primes in the Gaussian integers ℤ[i] (`p` stays prime iff
+    `p ≡ 3 mod 4`, otherwise `p = π·π̄`), and the fact that the ring of all
+    algebraic integers has no irreducible element at all. No `sorry`.
 - **`esperimenti/`** — Python 3.12. The explicit formula and how primes emerge
   from the zeros (`formula_esplicita*.py`), the Sacks spiral and ζ trajectories
   (`traiettorie.py`), −1/12→D=26 (`stringhe_zeta.py`), the Freund–Witten adelic
   model (`stringhe_adeliche.py`), zeros as a quasicrystal
   (`fibonacci_quasicristallo.py`), the Weil functional (`positivita_weil.py`),
   the theta function / functional equation (`theta_equazione_funzionale.py`,
-  `equazione_funzionale_montaggio.py`), and the independent replication of
-  *Zeta Spectral Triples* (`replica_zst*.py`).
+  `equazione_funzionale_montaggio.py`), the splitting of primes in ℤ[i] and
+  ζ_ℚ(i) = ζ·L(χ₄) (`primi_gaussiani.py`), split vs inert primes emerging from
+  the zeros of L(s, χ₄) (`formula_esplicita_gaussiana.py`), and the independent
+  replication of *Zeta Spectral Triples* (`replica_zst*.py`).
 - **`lean_scratch/`** — working Lean files for contributions to the
   [PrimeNumberTheoremAnd](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd)
   project (e.g. `scratch_1286.lean` for issue #1286, the L-series of the
   Liouville function).
 - **`ricerca/`** — reports and notes: status of the RH fronts (Connes–Consani)
-  and the spectral front, study roadmap, and the notes of the published
-  replication.
+  and the spectral front, study roadmap, the notes of the published
+  replication, and `primi_complessi.md` (what is true, known and verified about
+  "primes decompose into complex numbers").
 
 ## Already-published replication (separate repo)
 

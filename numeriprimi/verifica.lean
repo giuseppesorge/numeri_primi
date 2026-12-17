@@ -16,3 +16,12 @@ open NumeriPrimi
 #print axioms zeta_meno_uno
 #print axioms nessuno_zero_a_destra
 #print axioms ipotesi_di_riemann_ridotta
+
+-- Passo C: i primi negli interi di Gauss (Gaussiani.lean)
+#print axioms cinque_si_spezza
+#print axioms due_ramifica
+#print axioms legge_di_decomposizione
+#print axioms fattori_non_associati
+#print axioms infiniti_primi_inerti
+#print axioms infiniti_primi_che_si_spezzano
+#print axioms nessun_atomo_assoluto
